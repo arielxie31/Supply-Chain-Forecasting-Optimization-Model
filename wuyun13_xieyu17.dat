@@ -1,0 +1,38 @@
+#Maggie_Wu_wuyun13_1010184523
+#Ariel_Xie_xieyu17_1010154155
+
+set Years:= 1997 1998 1999 2000 2001 2002 2003;
+set Months:= 1 2 3 4 5 6 7 8 9 10 11 12;
+set Store:= 1 2 3 4 5 6 7 8 9 10;
+
+#read in all tables
+table table1 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "Product_Master":
+	PRODUCT_NUM <-[Product_Num], product_price ~ Sales_Price;
+read table table1;
+
+table table2 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "RM_Master":
+	RAW_MATERIAL <-[RM_Num], rm_cost~ Cost, rm_capacity ~ S_Quantity;
+read table table2;
+
+table table4 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "BOM":
+	[Product_Num,RM_Num], rm_quantity ~ Quantity;
+read table table4;
+
+
+table table3 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "Product_Demand":
+	[Product_Num, Year, Month, Store_Num], product_demand ~ Demand;
+read table table3;
+
+
+table table5 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "Warehouse_Master":
+	WAREHOUSE <- [Warehouse_Num], warehouse_capacity ~ Capacity, warehouse_op_cost ~ Op_Cost;
+read table table5;
+
+table table7 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "Machine_Master":
+	MACHINE_NUM <- [Machine_Num], machine_op_cost_per_min ~ OpCost_per_min;
+read table table7;
+
+
+table table6 "ODBC" "W:/MIE262/Ariel/WARP2011W.mdb" "Machine_Assign":
+	[Product_Num, Machine_Num], average_duration ~ Avg_Duration;
+read table table6;

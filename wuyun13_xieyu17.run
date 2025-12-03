@@ -1,0 +1,111 @@
+#Maggie_Wu_wuyun13_1010184523
+#Ariel_Xie_xieyu17_1010154155
+
+reset;
+
+model wuyun13_xieyu17.mod;
+data wuyun13_xieyu17.dat;
+
+option solver gurobi;
+
+solve;
+
+display profit > wuyun13_xieyu17.out;
+
+#total aggregated x values across all 8 warehouses
+param rounded_x_values{p in PRODUCT_NUM};
+let {p in PRODUCT_NUM} rounded_x_values[p] := round(sum {w in WAREHOUSE} x[p, w]);
+printf "\nRounded total production values:\n" > wuyun13_xieyu17.out;
+display rounded_x_values > wuyun13_xieyu17.out;
+
+#reduced costs
+param reduced_costs{p in PRODUCT_NUM};
+let {p in PRODUCT_NUM} reduced_costs[p] := sum {w in WAREHOUSE} x[p, w].rc; # Sum of reduced costs across warehouses
+printf "\nReduced costs for each product:\n" > wuyun13_xieyu17.out;
+display reduced_costs > wuyun13_xieyu17.out;
+
+#print all shadow prices
+
+#raw material budget constraint
+printf "\nShadow price for RM_Budget constraint:\n" > wuyun13_xieyu17.out;
+display RM_Budget.dual > wuyun13_xieyu17.out;
+
+#time constraint for each machine
+printf "\nShadow prices for time constraints:\n"> wuyun13_xieyu17.out;
+display time_constraint.dual > wuyun13_xieyu17.out;
+
+#warehouse capacity constraints
+printf "\nShadow prices for warehouse capacity constraints:\n"> wuyun13_xieyu17.out;
+display warehouse_capacity_constraint.dual > wuyun13_xieyu17.out;
+
+#demand constraints
+printf "\nShadow prices for demand constraints:\n" > wuyun13_xieyu17.out;
+param summed_demand_dual{p in PRODUCT_NUM};
+let {p in PRODUCT_NUM} summed_demand_dual[p] := sum {w in WAREHOUSE} demand_constraint[p, w].dual;
+display summed_demand_dual > wuyun13_xieyu17.out;
+
+#raw material capacity constraints
+printf "\nShadow prices for raw materials capacity constraints:\n" > wuyun13_xieyu17.out;
+display raw_materials_capacity_constraint.dual > wuyun13_xieyu17.out;
+
+#warehouse usage constraints
+printf "\nShadow prices for warehouse usage constraints:\n" > wuyun13_xieyu17.out;
+display warehouse_usage_constraint_did_we_use_the_warehouse_question_mark.dual > wuyun13_xieyu17.out;
+param rounded_x{p in PRODUCT_NUM, w in WAREHOUSE};
+let {p in PRODUCT_NUM, w in WAREHOUSE} rounded_x[p, w] := round(x[p, w]);
+
+#for question 3--> check violations for everything
+
+param rm_budget_violated binary;
+let rm_budget_violated := 
+    if sum {p in PRODUCT_NUM, r in RAW_MATERIAL, w in WAREHOUSE} rounded_x[p, w] * rm_cost[r] * rm_quantity[p, r] <= 10000000 then 0 else 1;
+
+param time_violated{m in MACHINE_NUM} binary;
+let {m in MACHINE_NUM} time_violated[m] :=
+    if sum {p in PRODUCT_NUM, w in WAREHOUSE} rounded_x[p, w] * average_duration[p, m] <= 28 * 12 * 60 * 60 then 0 else 1;
+
+param warehouse_violated{w in WAREHOUSE} binary;
+let {w in WAREHOUSE} warehouse_violated[w] := if sum {p in PRODUCT_NUM} rounded_x[p, w] <= warehouse_capacity[w] then 0 else 1;
+
+param demand_violated{p in PRODUCT_NUM, w in WAREHOUSE} binary;
+let {p in PRODUCT_NUM, w in WAREHOUSE} demand_violated[p, w] :=
+   if rounded_x[p, w] <= average_demand[p] then 0 else 1;
+
+param rm_capacity_violated{r in RAW_MATERIAL} binary;
+let {r in RAW_MATERIAL} rm_capacity_violated[r] :=
+    if sum {p in PRODUCT_NUM, w in WAREHOUSE} rounded_x[p, w] * rm_quantity[p, r] <= rm_capacity[r] then 0 else 1;
+
+param warehouse_usage_violated{w in WAREHOUSE} binary;
+let {w in WAREHOUSE} warehouse_usage_violated[w] :=
+    if sum {p in PRODUCT_NUM} rounded_x[p, w] <= warehouse_capacity[w] * used_this_warehouse_question_mark[w] then 0 else 1;
+
+#calculate total violations
+param total_violations;
+let total_violations :=
+    rm_budget_violated
+    +  sum {m in MACHINE_NUM} time_violated[m]
+    + sum {w in WAREHOUSE} warehouse_violated[w]
+    + sum {p in PRODUCT_NUM, w in WAREHOUSE} demand_violated[p, w]
+    + sum {r in RAW_MATERIAL} rm_capacity_violated[r]
+    +sum {w in WAREHOUSE} warehouse_usage_violated[w];
+
+#total number of violations
+printf "\nTotal number of violated constraints after rounding: %d\n", total_violations > wuyun13_xieyu17.out;
+
+
+param slack{m in MACHINE_NUM};
+let {m in MACHINE_NUM} slack[m] :=
+    (28*12*60*60) - sum {p in PRODUCT_NUM, w in WAREHOUSE} x[p, w] * average_duration[p, m];
+
+# find smallest
+param min_slack;
+let min_slack := min {m in MACHINE_NUM} slack[m];
+
+# Step 3: Display the results
+printf "\nSlack values for time constraints:\n" > wuyun13_xieyu17.out;
+display slack >wuyun13_xieyu17.out;
+
+printf "\nSmallest slack value:\n" > wuyun13_xieyu17.out;
+display min_slack > wuyun13_xieyu17.out;
+
+close wuyun13_xieyu17.out;
